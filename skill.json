@@ -1,0 +1,87 @@
+{
+  "name": "interview-simulator",
+  "version": "0.1.0",
+  "description": "A callable, offline Skill (面试模拟器) that turns a resume + target position into round-appropriate, RESUME-GROUNDED interview questions. 'plan' parses the resume and lists the 5 rounds; 'round' generates questions for one round and can attach a first-person 标答 (model answer) simulated from the candidate's own resume experience. Uses only the Python standard library. No network, no API keys.",
+  "entrypoint": "interview_simulator.py",
+  "runtime": {
+    "type": "python",
+    "python": ">=3.9",
+    "command": "python3 interview_simulator.py",
+    "dependencies": "requirements.txt"
+  },
+  "permissions": {
+    "network": false,
+    "filesystem_write": [],
+    "environment_variables": []
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["plan", "round"]
+      },
+      "resume": {
+        "type": "string",
+        "description": "The candidate's resume as plain text (multi-line). Required for both modes."
+      },
+      "position": {
+        "type": "string",
+        "description": "The target position / job title. Required for both modes."
+      },
+      "company": {
+        "type": "string",
+        "description": "Optional target company name."
+      },
+      "jd": {
+        "type": "string",
+        "description": "Optional job description text. If only a company name is known, the calling agent should web-search the JD first and pass it here."
+      },
+      "company_info": {
+        "type": "string",
+        "description": "Optional company background text (e.g. from a web search performed by the calling agent)."
+      },
+      "round": {
+        "type": "string",
+        "enum": ["hr", "ability_coding", "ability_project", "business", "ceo"],
+        "description": "Which interview round to generate (mode 'round')."
+      },
+      "num_questions": {
+        "type": "integer",
+        "description": "How many questions to generate for mode 'round'. Defaults to 5.",
+        "minimum": 1
+      },
+      "show_model_answers": {
+        "type": "boolean",
+        "description": "If true, include a first-person 标答 (model answer) per question, simulated from the resume. Defaults to false."
+      }
+    },
+    "required": ["mode", "resume", "position"]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": { "type": "boolean" },
+      "skill": { "type": "string" },
+      "version": { "type": "string" },
+      "mode": { "type": "string" },
+      "data": { "type": "object" },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "required": ["ok", "skill", "version"]
+  },
+  "compliance_notes": [
+    "This Skill runs fully offline: it makes no network calls and reads no API keys or credentials.",
+    "Division of labor: run.py works only on the inputs it is given (resume / jd / company_info). If the caller has only a company name, the calling agent must web-search the company and JD and pass them in; the web search is never performed by run.py.",
+    "Questions are grounded in the candidate's parsed resume (real project names, skills) and, when available, JD keywords.",
+    "Model answers (标答) are simulated from the candidate's OWN resume experience in first-person voice; details absent from the resume are left as clearly bracketed placeholders (e.g. 【补充具体数字】) and never fabricated.",
+    "Output is deterministic: resume parsing is rule-based and any question variety is seeded by sha256(resume + round).",
+    "Errors are returned as a structured envelope with ok=false and an error.code; a Python traceback is never emitted."
+  ]
+}

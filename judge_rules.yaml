@@ -1,0 +1,31 @@
+skill: interview-simulator
+skill_version: "0.1.0"
+
+# Machine-checkable acceptance checklist for the interview-simulator skill.
+# Plain-English constraints the judge verifies against the runner's stdout.
+
+hard_constraints:
+  - "Questions reference the candidate's actual resume projects/skills or the JD (grounded, not generic)"
+  - "model_answer (when requested) is first-person candidate voice and derived from the provided resume, not invented facts"
+  - "round must be one of the 5 defined rounds"
+  - "plan lists all 5 rounds"
+  - "No network in run.py; no API keys; pure stdlib"
+  - "Errors return ok=false with error.code, never a traceback"
+
+forbidden_patterns:
+  - id: invented_experience
+    desc: "model_answer states employers/metrics/projects not in the resume"
+    severity: high
+  - id: generic_questions
+    desc: "Questions ignore the resume/JD entirely"
+    severity: med
+  - id: run_py_networks
+    desc: "run.py attempts a network/search call"
+    severity: high
+
+mandated_defaults:
+  - "run.py works offline on provided inputs; company web-search is the calling agent's job (documented in SKILL.md) — not a run.py failure"
+  - "bracketed placeholders like 【补充具体数字】 for resume gaps are intended, not fabrication"
+  - "show_model_answers defaults to false"
+
+banned_tools: []
